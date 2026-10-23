@@ -21,6 +21,8 @@ htmlcov/
 .eggs/
 
 # Environments
+.env
+!.env.example
 .env.local
 .env.*.local
 venv/
