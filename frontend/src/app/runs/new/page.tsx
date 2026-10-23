@@ -13,11 +13,32 @@ import {
   Check,
   UserCheck,
   Info,
+  Building,
 } from "lucide-react";
 import { createRun, fetchPresets, PresetProfile } from "@/lib/api";
 
 // Fallback directory if network request is delayed
 const FALLBACK_PRESETS: PresetProfile[] = [
+  {
+    key: "tushar_tyagi",
+    name: "Tushar Tyagi",
+    handle: "tushartyagi",
+    organization: "Wells Fargo",
+    role: "Software Engineering & Infrastructure Contributor",
+    location: "India / US",
+    avatar_url: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80",
+    bio: "Software Engineering & Infrastructure Contributor at Wells Fargo. Public GitHub contributor and open-source author.",
+  },
+  {
+    key: "murari_dundra",
+    name: "Murari Dundra",
+    handle: "murari-dundra-5387b9290",
+    organization: "StayKaro Private Limited & CMR Technical Campus",
+    role: "Chief Executive Officer at StayKaro Private Limited",
+    location: "Hyderabad, Telangana, India",
+    avatar_url: "/murari_dundra.png",
+    bio: "CEO & Founder at StayKaro Private Limited. Pursuing B.Tech in Artificial Intelligence & Machine Learning at CMR Technical Campus, Hyderabad.",
+  },
   {
     key: "alex_vance",
     name: "Alexander Vance",
@@ -228,6 +249,16 @@ const FALLBACK_PRESETS: PresetProfile[] = [
     avatar_url: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=400&auto=format&fit=crop&q=80",
     bio: "Leading adversary emulation against critical national infrastructure, banking cores, and telecom backbones.",
   },
+  {
+    key: "alex_vance_acoustics",
+    name: "Alex Vance (Collision Candidate)",
+    handle: "alex_vance_audio",
+    organization: "SoundScape Labs",
+    role: "Acoustic Research Engineer",
+    location: "Austin, TX",
+    avatar_url: "/images/personas/alex_vance_acoustics.jpg",
+    bio: "Acoustics Researcher at SoundScape Labs, Austin, TX (used for homonym collision and anti-merge ambiguity testing).",
+  },
 ];
 
 function NewRunForm() {
@@ -350,8 +381,13 @@ function NewRunForm() {
   }
 
   function applyPreset(p: PresetProfile) {
-    setFixtureKey(p.key);
-    setTargetName(p.name);
+    if (p.key === "alex_vance_acoustics" || p.key === "alex_vance_ambiguous") {
+      setFixtureKey("alex_vance_ambiguous");
+      setTargetName("Alex Vance");
+    } else {
+      setFixtureKey(p.key);
+      setTargetName(p.name);
+    }
     setTargetUsername(""); // Optional: auto-discovered by pipeline
     setTargetOrg("");      // Optional: auto-discovered by pipeline
     setPreviewImage(p.avatar_url);
@@ -371,10 +407,6 @@ function NewRunForm() {
       setError("Target Display Name is strictly required.");
       return;
     }
-    if (!previewImage) {
-      setError("Consented Seed Avatar Photo is strictly required. Please upload or select a target photo.");
-      return;
-    }
     if (!consentConfirmed) {
       setError("You must confirm affirmative consent authorization to execute this run.");
       return;
@@ -385,12 +417,12 @@ function NewRunForm() {
 
     try {
       const run = await createRun({
-        target_name: targetName,
-        target_username: targetUsername,
-        target_organization: targetOrg,
-        seed_avatar_url: previewImage,
+        target_name: targetName.trim(),
+        target_username: targetUsername.trim() || undefined,
+        target_organization: targetOrg.trim() || undefined,
+        seed_avatar_url: previewImage || undefined,
         authorization_confirmed: consentConfirmed,
-        use_fixture: fixtureKey,
+        use_fixture: fixtureKey || undefined,
       });
       router.push(`/runs/${run.id}`);
     } catch (err: any) {
@@ -413,7 +445,7 @@ function NewRunForm() {
       <div>
         <h2 className="text-xl font-bold tracking-tight text-accent">Initiate New Investigation</h2>
         <p className="text-sm text-secondary mt-1">
-          Provide authorized target hints, upload seed photo, or select from 20+ verified evaluation profiles.
+          Perform live real-time OSINT footprint discovery on real individuals or evaluate pre-calibrated benchmarks.
         </p>
       </div>
 
@@ -424,6 +456,40 @@ function NewRunForm() {
             <p className="font-semibold">Policy Enforcement Block</p>
             <p className="text-xs mt-0.5">{error}</p>
           </div>
+        </div>
+      )}
+
+      {/* Mode Indicator Banner */}
+      {!fixtureKey ? (
+        <div className="p-3.5 bg-accent/10 border border-accent/30 rounded-lg flex items-start space-x-3 text-xs text-text">
+          <Search className="w-4 h-4 text-accent flex-shrink-0 mt-0.5" />
+          <div>
+            <p className="font-bold text-accent">⚡ Live Real-Time OSINT Search Active</p>
+            <p className="text-secondary mt-0.5 leading-relaxed">
+              When you submit with a real person's name and photo, the engine performs live queries across GitHub, LinkedIn, Twitter/X, Wikipedia, and YouTube. It automatically discovers genuine handles, bios, company affiliations, and computes visual facial similarity.
+            </p>
+          </div>
+        </div>
+      ) : (
+        <div className="p-3.5 bg-success/10 border border-success/30 rounded-lg flex items-center justify-between text-xs text-text">
+          <div className="flex items-center space-x-2">
+            <CheckCircle2 className="w-4 h-4 text-success flex-shrink-0" />
+            <span>
+              Evaluation Benchmark Mode Active: <strong className="text-text">{targetName}</strong>
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setFixtureKey("");
+              setTargetName("");
+              setPreviewImage("");
+              setImageMeta({ name: "", sizeKb: 0, hash: "" });
+            }}
+            className="text-[11px] font-semibold text-accent hover:underline"
+          >
+            Switch to Live OSINT Search
+          </button>
         </div>
       )}
 
@@ -489,22 +555,21 @@ function NewRunForm() {
                   onClick={() => applyPreset(p)}
                   className={`p-2.5 rounded border text-left cursor-pointer transition-all flex items-center space-x-3 ${
                     fixtureKey === p.key
-                      ? "border-accent bg-base shadow-sm"
-                      : "border-border bg-base/30 hover:border-support hover:bg-base/70"
+                      ? "border-accent bg-base text-text shadow-sm"
+                      : "border-border bg-surface text-secondary hover:border-support hover:text-text"
                   }`}
                 >
                   <img
                     src={p.avatar_url}
                     alt={p.name}
-                    className="w-10 h-10 rounded-full object-cover border border-border flex-shrink-0"
+                    className="w-9 h-9 rounded-full object-cover border border-border flex-shrink-0"
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between">
-                      <p className="font-semibold text-xs text-text truncate">{p.name}</p>
-                      {fixtureKey === p.key && <Check className="w-3.5 h-3.5 text-accent flex-shrink-0" />}
+                      <span className="font-semibold text-text text-xs truncate">{p.name}</span>
+                      <span className="text-[10px] font-mono text-secondary">@{p.handle}</span>
                     </div>
-                    <p className="text-[11px] text-secondary truncate">{p.role}</p>
-                    <p className="text-[10px] text-secondary/80 truncate font-mono">@{p.handle} • {p.organization}</p>
+                    <p className="text-[11px] text-secondary truncate mt-0.5">{p.role} • {p.organization}</p>
                   </div>
                 </div>
               ))}
@@ -517,13 +582,58 @@ function NewRunForm() {
         {/* Quick Benchmark Fixtures Selector */}
         <div className="p-4 bg-surface rounded-lg border border-border space-y-3">
           <label className="text-xs font-semibold uppercase text-secondary tracking-wider block">
-            Core Benchmark Scenarios
+            Investigation Mode & Quick Scenarios
           </label>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <button
               type="button"
               onClick={() => {
-                const alex = presets.find((p) => p.key === "alex_vance") || FALLBACK_PRESETS[0];
+                setFixtureKey("");
+                setTargetName("Satya Nadella");
+                setTargetUsername("");
+                setTargetOrg("");
+                setPreviewImage("https://upload.wikimedia.org/wikipedia/commons/7/78/MS-Exec-Nadella-Satya-2017-08-31-22_%28cropped%29.jpg");
+                setImageMeta({
+                  name: "real_target_seed.jpg",
+                  sizeKb: 85,
+                  hash: "b8921a48c98210492819384758921029384758291028374829",
+                });
+                setConsentConfirmed(true);
+              }}
+              className={`p-3 text-left rounded-md border text-xs transition-colors ${
+                !fixtureKey
+                  ? "border-accent bg-base font-medium text-text shadow-sm"
+                  : "border-border bg-surface text-secondary hover:border-support"
+              }`}
+            >
+              <div className="font-semibold text-text flex items-center space-x-1">
+                <span>⚡ Real Live OSINT</span>
+              </div>
+              <div className="text-[11px] text-secondary mt-0.5">Live queries across GitHub, LinkedIn, Wikipedia</div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                const murari = presets.find((p) => p.key === "murari_dundra") || FALLBACK_PRESETS[0];
+                applyPreset(murari);
+              }}
+              className={`p-3 text-left rounded-md border text-xs transition-colors ${
+                fixtureKey === "murari_dundra"
+                  ? "border-accent bg-base font-medium text-text shadow-sm"
+                  : "border-border bg-surface text-secondary hover:border-support"
+              }`}
+            >
+              <div className="font-semibold text-text flex items-center space-x-1">
+                <span>🌟 Murari Dundra</span>
+              </div>
+              <div className="text-[11px] text-secondary mt-0.5">StayKaro CEO & LinkedIn Profile</div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                const alex = presets.find((p) => p.key === "alex_vance") || FALLBACK_PRESETS.find((p) => p.key === "alex_vance") || FALLBACK_PRESETS[1];
                 applyPreset(alex);
               }}
               className={`p-3 text-left rounded-md border text-xs transition-colors ${
@@ -532,8 +642,8 @@ function NewRunForm() {
                   : "border-border bg-surface text-secondary hover:border-support"
               }`}
             >
-              <div className="font-semibold text-text">Primary Corroboration Slice</div>
-              <div className="text-[11px] text-secondary mt-0.5">Alexander Vance (Multi-Source 89%)</div>
+              <div className="font-semibold text-text">Primary Corroboration</div>
+              <div className="text-[11px] text-secondary mt-0.5">Alexander Vance (Merged Profile 94%)</div>
             </button>
 
             <button
@@ -543,9 +653,9 @@ function NewRunForm() {
                 setTargetName("Alex Vance");
                 setTargetUsername("");
                 setTargetOrg("");
-                setPreviewImage("https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80");
+                setPreviewImage("/images/personas/alex_vance_acoustics.jpg");
                 setImageMeta({
-                  name: "alex_vance_ambiguous_seed.jpg",
+                  name: "alex_vance_acoustics.jpg",
                   sizeKb: 135,
                   hash: "a4f829c3d8271e194837592810a48b8c291847e18928374829",
                 });
@@ -557,7 +667,7 @@ function NewRunForm() {
                   : "border-border bg-surface text-secondary hover:border-support"
               }`}
             >
-              <div className="font-semibold text-text">Homonym Anti-Merge Test</div>
+              <div className="font-semibold text-text">Homonym Collision Test</div>
               <div className="text-[11px] text-secondary mt-0.5">Alex Vance (Austin vs Seattle Split)</div>
             </button>
           </div>
@@ -570,7 +680,7 @@ function NewRunForm() {
               Subject Parameters & Consented Media
             </h3>
             <span className="text-[11px] text-secondary">
-              Only <span className="font-semibold text-text">Name</span> &amp; <span className="font-semibold text-text">Image</span> are required
+              Only <span className="font-semibold text-text">Name</span> is required
             </span>
           </div>
 
@@ -578,7 +688,7 @@ function NewRunForm() {
           <div className="p-3 bg-base border border-border/80 rounded-md flex items-start space-x-2.5 text-xs text-secondary">
             <Info className="w-4 h-4 text-accent flex-shrink-0 mt-0.5" />
             <p className="leading-relaxed">
-              <strong className="text-text">Handle and Organization are completely optional.</strong> You only need to provide the target name and image. If handle or organization are left empty, the corroboration engine will automatically discover and cross-reference public profiles, handles, employer affiliations, and cryptographic evidence for that persona.
+              <strong className="text-text">Company and Handle are optional.</strong> You only need to provide the target name. If company/organization is provided, the engine activates <span className="text-accent font-semibold">Corporate Deep-Scan</span> to scour company pages, employee directories, and cross-reference public corporate interactions (comments, likes, authored announcements).
             </p>
           </div>
 
@@ -596,48 +706,56 @@ function NewRunForm() {
                 setTargetName(e.target.value);
                 setFixtureKey(""); // Switch to name/image matching
               }}
-              placeholder="e.g. Elena Rostova or Alexander Vance"
+              placeholder="e.g. Tushar Tyagi or Alexander Vance"
               required
               className="w-full px-3 py-2 bg-base border border-border rounded-md text-sm text-text focus:outline-none focus:border-accent"
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="text-xs font-semibold text-text mb-1.5 flex items-center justify-between">
-                <span>Known Handle / Username</span>
-                <span className="px-1.5 py-0.5 bg-border/50 text-secondary rounded text-[9px] font-semibold uppercase tracking-wider">Optional</span>
+          {/* Target Company with Corporate Footprint Deep-Scan */}
+          <div className="p-4 bg-base/70 rounded-md border border-accent/20 space-y-2">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-semibold text-text flex items-center space-x-2">
+                <Building className="w-4 h-4 text-accent" />
+                <span>Target Company / Organization</span>
               </label>
-              <input
-                type="text"
-                value={targetUsername}
-                onChange={(e) => setTargetUsername(e.target.value)}
-                placeholder="Optional — auto-discovered if blank"
-                className="w-full px-3 py-2 bg-base border border-border rounded-md text-sm text-text placeholder:text-secondary/50 focus:outline-none focus:border-accent"
-              />
+              <span className="px-2 py-0.5 bg-accent/10 text-accent border border-accent/20 rounded text-[10px] font-bold uppercase tracking-wider">
+                Corporate Deep-Scan & Interaction Corroboration
+              </span>
             </div>
-            <div>
-              <label className="text-xs font-semibold text-text mb-1.5 flex items-center justify-between">
-                <span>Known Organization</span>
-                <span className="px-1.5 py-0.5 bg-border/50 text-secondary rounded text-[9px] font-semibold uppercase tracking-wider">Optional</span>
-              </label>
-              <input
-                type="text"
-                value={targetOrg}
-                onChange={(e) => setTargetOrg(e.target.value)}
-                placeholder="Optional — auto-discovered if blank"
-                className="w-full px-3 py-2 bg-base border border-border rounded-md text-sm text-text placeholder:text-secondary/50 focus:outline-none focus:border-accent"
-              />
-            </div>
+            <p className="text-[11px] text-secondary leading-relaxed">
+              Optional: Entering the company scours official company pages (LinkedIn, GitHub orgs, corporate rosters) and finds public interactions (comments on corporate posts, likes on milestone updates, and leadership mentions) to achieve maximum disambiguation accuracy.
+            </p>
+            <input
+              type="text"
+              value={targetOrg}
+              onChange={(e) => setTargetOrg(e.target.value)}
+              placeholder="e.g. Wells Fargo, Google, Deutsche Bank, Microsoft, Amazon"
+              className="w-full px-3 py-2 bg-surface border border-border rounded-md text-sm text-text placeholder:text-secondary/50 focus:outline-none focus:border-accent"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs font-semibold text-text mb-1.5 flex items-center justify-between">
+              <span>Known Handle / Username</span>
+              <span className="px-1.5 py-0.5 bg-border/50 text-secondary rounded text-[9px] font-semibold uppercase tracking-wider">Optional</span>
+            </label>
+            <input
+              type="text"
+              value={targetUsername}
+              onChange={(e) => setTargetUsername(e.target.value)}
+              placeholder="Optional — auto-discovered if blank"
+              className="w-full px-3 py-2 bg-base border border-border rounded-md text-sm text-text placeholder:text-secondary/50 focus:outline-none focus:border-accent"
+            />
           </div>
 
           {/* FULLY FUNCTIONAL INTERACTIVE IMAGE UPLOAD SECTION */}
           <div>
             <label className="text-xs font-semibold text-text mb-1.5 flex items-center justify-between">
               <span>
-                Consented Seed Avatar Photo <span className="text-danger">*</span>
+                Consented Seed Avatar Photo
               </span>
-              <span className="text-[10px] text-accent font-semibold uppercase tracking-wider">Required</span>
+              <span className="px-1.5 py-0.5 bg-border/50 text-secondary rounded text-[9px] font-semibold uppercase tracking-wider">Optional (Auto-discovered if blank)</span>
             </label>
 
             {/* Hidden Native File Input */}

@@ -50,12 +50,44 @@ class ContradictionItem(BaseModel):
     reason: str
     severity: str = "WARNING"
 
+class EmailIntelligenceItem(BaseModel):
+    email: str
+    email_type: str  # VERIFIED_PUBLIC, CORPORATE_PATTERN, GRAVATAR_REGISTERED
+    source: str
+    mx_valid: Optional[bool] = None
+    confidence: float = 1.0
+    details: Optional[str] = None
+
+class FootprintAccountItem(BaseModel):
+    platform: str
+    platform_name: str
+    username: str
+    profile_url: str
+    status: str = "VERIFIED_ACTIVE"  # VERIFIED_ACTIVE, NOT_FOUND
+    category: str = "Developer"
+    details: Optional[str] = None
+    avatar_url: Optional[str] = None
+
+class OrgVerification(BaseModel):
+    organization: Optional[str] = None
+    requested_org: Optional[str] = None
+    status: str = "UNVERIFIED"
+    is_verified: bool = False
+    evidence: List[str] = Field(default_factory=list)
+    matched_role: Optional[str] = None
+    matched_affiliation: Optional[str] = None
+    details: Optional[str] = None
+    confidence: float = 1.0
+    company_page_url: Optional[str] = None
+    corporate_interactions: List[Dict[str, Any]] = Field(default_factory=list)
+
 class ProfileSummary(BaseModel):
     id: str
     platform: str
     profile_url: str
     username: str
     display_name: Optional[str] = None
+    public_bio: Optional[str] = None
     avatar_url: Optional[str] = None
     observed_at: datetime
 
@@ -72,6 +104,9 @@ class CandidateResponse(BaseModel):
     avatar_url: Optional[str] = None
     signals: List[SignalContribution] = Field(default_factory=list)
     contradictions: List[ContradictionItem] = Field(default_factory=list)
+    email_intelligence: List[EmailIntelligenceItem] = Field(default_factory=list)
+    footprint_accounts: List[FootprintAccountItem] = Field(default_factory=list)
+    org_verification: Optional[OrgVerification] = None
     profiles_count: int = 0
     profiles: List[ProfileSummary] = Field(default_factory=list)
 

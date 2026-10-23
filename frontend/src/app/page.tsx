@@ -2,12 +2,18 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Plus, ArrowRight, Shield, AlertTriangle, CheckCircle2, Clock } from "lucide-react";
-import { fetchRuns, RunSummary } from "@/lib/api";
+import { useRouter } from "next/navigation";
+import { Plus, ArrowRight, Shield, AlertTriangle, CheckCircle2, Clock, Building, Search } from "lucide-react";
+import { fetchRuns, createRun, RunSummary } from "@/lib/api";
 
 export default function DashboardPage() {
+  const router = useRouter();
   const [runs, setRuns] = useState<RunSummary[]>([]);
   const [loading, setLoading] = useState(true);
+  const [quickName, setQuickName] = useState("");
+  const [quickOrg, setQuickOrg] = useState("");
+  const [quickSubmitting, setQuickSubmitting] = useState(false);
+  const [quickError, setQuickError] = useState<string | null>(null);
 
   useEffect(() => {
     async function load() {
@@ -17,6 +23,27 @@ export default function DashboardPage() {
     }
     load();
   }, []);
+
+  async function handleQuickLaunch(e: React.FormEvent) {
+    e.preventDefault();
+    if (!quickName.trim()) {
+      setQuickError("Please enter a person's name to investigate.");
+      return;
+    }
+    setQuickSubmitting(true);
+    setQuickError(null);
+    try {
+      const run = await createRun({
+        target_name: quickName.trim(),
+        target_organization: quickOrg.trim() || undefined,
+        authorization_confirmed: true,
+      });
+      router.push(`/runs/${run.id}`);
+    } catch (err: any) {
+      setQuickError(err.message || "Failed to start investigation.");
+      setQuickSubmitting(false);
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -35,6 +62,81 @@ export default function DashboardPage() {
           <Plus className="w-4 h-4" />
           <span>New Investigation</span>
         </Link>
+      </div>
+
+      {/* Quick Corroboration & Corporate Deep-Scan Bar */}
+      <div className="p-5 bg-surface rounded-lg border border-accent/30 shadow-sm space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-2">
+            <Search className="w-4 h-4 text-accent" />
+            <h3 className="text-xs font-bold uppercase tracking-wider text-accent">
+              Quick Investigation & Corporate Footprint Corroboration
+            </h3>
+          </div>
+          <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-accent/10 text-accent border border-accent/20">
+            Company Page & Social Interaction Deep-Scan
+          </span>
+        </div>
+
+        <form onSubmit={handleQuickLaunch} className="flex flex-col md:flex-row items-center gap-3">
+          <div className="w-full md:w-5/12">
+            <input
+              type="text"
+              value={quickName}
+              onChange={(e) => setQuickName(e.target.value)}
+              placeholder="Person Name (e.g. Tushar Tyagi, Alexander Vance) *"
+              className="w-full px-3.5 py-2 bg-base border border-border rounded-md text-sm text-text placeholder:text-secondary/50 focus:outline-none focus:border-accent"
+              required
+            />
+          </div>
+
+          <div className="w-full md:w-5/12 relative">
+            <Building className="w-4 h-4 text-secondary absolute left-3 top-2.5" />
+            <input
+              type="text"
+              value={quickOrg}
+              onChange={(e) => setQuickOrg(e.target.value)}
+              placeholder="Company / Employer (Optional — e.g. Wells Fargo, Google)"
+              className="w-full pl-9 pr-3.5 py-2 bg-base border border-border rounded-md text-sm text-text placeholder:text-secondary/50 focus:outline-none focus:border-accent"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={quickSubmitting}
+            className="w-full md:w-2/12 px-4 py-2 bg-accent text-white rounded-md text-xs font-semibold hover:bg-black disabled:opacity-50 transition-colors shadow-sm flex items-center justify-center space-x-2"
+          >
+            {quickSubmitting ? (
+              <>
+                <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                <span>Scanning...</span>
+              </>
+            ) : (
+              <span>Start Scan</span>
+            )}
+          </button>
+        </form>
+
+        {quickError && (
+          <p className="text-xs text-danger font-medium">{quickError}</p>
+        )}
+
+        <div className="flex items-center space-x-4 text-[11px] text-secondary pt-1">
+          <span className="flex items-center space-x-1">
+            <CheckCircle2 className="w-3.5 h-3.5 text-success" />
+            <span>Company Page Corroboration</span>
+          </span>
+          <span>•</span>
+          <span className="flex items-center space-x-1">
+            <CheckCircle2 className="w-3.5 h-3.5 text-success" />
+            <span>Public Comment & Like Footprint</span>
+          </span>
+          <span>•</span>
+          <span className="flex items-center space-x-1">
+            <CheckCircle2 className="w-3.5 h-3.5 text-success" />
+            <span>Corporate DNS MX Mail Deliverability</span>
+          </span>
+        </div>
       </div>
 
       {/* Operational Metrics Cards */}

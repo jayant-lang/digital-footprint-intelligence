@@ -22,8 +22,11 @@ from app.schemas.schemas import (
     ActivityResponse,
     CandidateResponse,
     ContradictionItem,
+    EmailIntelligenceItem,
     EvidenceResponse,
+    FootprintAccountItem,
     GraphResponse,
+    OrgVerification,
     PresetProfileResponse,
     ProfileSummary,
     RunCreateRequest,
@@ -156,7 +159,7 @@ async def get_run_status(
     candidates = c_res.scalars().all()
 
     candidates_count = len(candidates)
-    conflicts_count = sum(1 for c in candidates if c.status == "CONFLICTING" or c.confidence_band == "AMBIGUOUS_SPLIT")
+    conflicts_count = sum(1 for c in candidates if c.status == "CONFLICTING" or c.confidence_band == "AMBIGUOUS_SPLIT" or (c.contradictions and len(c.contradictions) > 0))
 
     p_query = select(Profile).join(CandidatePerson).where(CandidatePerson.run_id == run_id)
     p_res = await db.execute(p_query)
@@ -206,6 +209,9 @@ async def get_run_candidates(
     for c in candidates:
         signals_list = [SignalContribution(**s) for s in (c.signals or [])]
         contradictions_list = [ContradictionItem(**con) for con in (c.contradictions or [])]
+        email_intel = [EmailIntelligenceItem(**e) for e in (c.email_intelligence or [])]
+        footprint_accs = [FootprintAccountItem(**fa) for fa in (c.footprint_accounts or [])]
+        org_verif = OrgVerification(**c.org_verification) if c.org_verification else None
         profiles_list = [
             ProfileSummary(
                 id=p.id,
@@ -213,6 +219,7 @@ async def get_run_candidates(
                 profile_url=p.profile_url,
                 username=p.username,
                 display_name=p.display_name,
+                public_bio=p.public_bio,
                 avatar_url=p.avatar_url,
                 observed_at=p.observed_at,
             )
@@ -233,6 +240,9 @@ async def get_run_candidates(
                 avatar_url=c.avatar_url,
                 signals=signals_list,
                 contradictions=contradictions_list,
+                email_intelligence=email_intel,
+                footprint_accounts=footprint_accs,
+                org_verification=org_verif,
                 profiles_count=len(c.profiles),
                 profiles=profiles_list,
             )
@@ -292,21 +302,24 @@ async def get_run_conflicts(
     candidates = res.scalars().all()
 
     conflicts = []
+    total_contradictions = 0
     for c in candidates:
         if c.contradictions or c.status == "CONFLICTING" or c.confidence_band == "AMBIGUOUS_SPLIT":
+            c_contradictions = c.contradictions or []
+            total_contradictions += len(c_contradictions)
             conflicts.append({
                 "candidate_id": c.id,
                 "candidate_name": c.display_name,
                 "status": c.status,
                 "confidence_band": c.confidence_band,
-                "contradictions": c.contradictions or [],
-                "reasoning": "Homonym collision detected or conflicting geographic/organizational vectors prevented automatic merging.",
+                "contradictions": c_contradictions,
+                "reasoning": "Homonym collision detected: Unrelated external identities (e.g. entertainment, filmmaker, or separate geographic developer profiles) were deliberately isolated and excluded to protect identity integrity.",
             })
 
     return {
         "run_id": run_id,
         "has_conflicts": len(conflicts) > 0,
-        "conflicts_count": len(conflicts),
+        "conflicts_count": total_contradictions if total_contradictions > 0 else len(conflicts),
         "conflicts": conflicts,
     }
 

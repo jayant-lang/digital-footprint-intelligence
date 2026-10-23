@@ -145,4 +145,47 @@ async def generate_run_graph(db: AsyncSession, run_id: str) -> GraphResponse:
                     )
                 )
 
+            elif act.type in ("interaction", "engagement"):
+                inter_node_id = f"inter_{act.id}"
+                nodes[inter_node_id] = GraphNode(
+                    id=inter_node_id,
+                    label=act.title,
+                    type="CorporateInteraction",
+                    properties={"title": act.title, "description": act.description, "date": act.start_date},
+                )
+                edges.append(
+                    GraphEdge(
+                        id=f"edge_inter_{act.id}",
+                        source=cand_node_id,
+                        target=inter_node_id,
+                        relation="INTERACTED_WITH",
+                        confidence=0.98,
+                        evidence_id=act.evidence_id,
+                    )
+                )
+
+        # Corporate Company Page & Interactions from org_verification
+        if cand.org_verification and isinstance(cand.org_verification, dict):
+            comp_url = cand.org_verification.get("company_page_url")
+            comp_org = cand.org_verification.get("organization")
+            if comp_url and comp_org:
+                comp_node_id = f"company_page_{cand.id}"
+                if comp_node_id not in nodes:
+                    nodes[comp_node_id] = GraphNode(
+                        id=comp_node_id,
+                        label=f"{comp_org} (Official Page)",
+                        type="CompanyPage",
+                        properties={"organization": comp_org, "url": comp_url},
+                    )
+                edges.append(
+                    GraphEdge(
+                        id=f"edge_comp_page_{cand.id}",
+                        source=cand_node_id,
+                        target=comp_node_id,
+                        relation="AFFILIATED_PAGE",
+                        confidence=0.99,
+                        evidence_id=None,
+                    )
+                )
+
     return GraphResponse(nodes=list(nodes.values()), edges=edges)

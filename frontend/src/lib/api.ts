@@ -42,8 +42,50 @@ export interface ProfileItem {
   profile_url: string;
   username: string;
   display_name?: string;
+  public_bio?: string;
   avatar_url?: string;
   observed_at: string;
+}
+
+export interface EmailIntelligenceItem {
+  email: string;
+  email_type: string;
+  source: string;
+  confidence: number;
+  mx_valid?: boolean;
+  details?: string;
+}
+
+export interface FootprintAccountItem {
+  platform: string;
+  platform_name: string;
+  username: string;
+  profile_url: string;
+  avatar_url?: string;
+  status: string;
+  category?: string;
+  details?: string;
+}
+
+export interface CorporateInteraction {
+  type: string;
+  platform: string;
+  target_title: string;
+  summary: string;
+  url?: string;
+  timestamp?: string;
+  verified: boolean;
+}
+
+export interface OrgVerification {
+  organization: string;
+  status: string;
+  confidence: number;
+  is_verified: boolean;
+  evidence: string[];
+  matched_role?: string;
+  company_page_url?: string;
+  corporate_interactions?: CorporateInteraction[];
 }
 
 export interface Candidate {
@@ -61,6 +103,9 @@ export interface Candidate {
   contradictions: ContradictionItem[];
   profiles_count: number;
   profiles: ProfileItem[];
+  email_intelligence?: EmailIntelligenceItem[];
+  footprint_accounts?: FootprintAccountItem[];
+  org_verification?: OrgVerification;
 }
 
 export interface PresetProfile {

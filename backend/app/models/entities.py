@@ -71,6 +71,9 @@ class CandidatePerson(Base):
     avatar_url = Column(String(1024), nullable=True)
     signals = Column(JSON, nullable=True) # Granular weighted score contributions
     contradictions = Column(JSON, nullable=True) # Contradiction penalties and conflict reasons
+    email_intelligence = Column(JSON, nullable=True) # Discovered and verified public/corporate emails
+    footprint_accounts = Column(JSON, nullable=True) # Discovered social and developer platform accounts
+    org_verification = Column(JSON, nullable=True) # Organization affiliation verification status & details
     created_at = Column(DateTime, default=utc_now, nullable=False)
 
     run = relationship("Run", back_populates="candidates")

@@ -59,6 +59,12 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
 
 async def init_db():
     global engine, AsyncSessionLocal
+    from sqlalchemy import text
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        for col in ["email_intelligence", "footprint_accounts", "org_verification"]:
+            try:
+                await conn.execute(text(f"ALTER TABLE candidate_persons ADD COLUMN {col} JSON"))
+            except Exception:
+                pass
     logger.info(f"Database schema initialized on {engine.url}")
